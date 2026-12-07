@@ -1,5 +1,5 @@
 """CRM Messenger - ONE FILE. Just run it (Pydroid 3), then open the printed address in Chrome.
-Standard library only (sqlite3 included). No other files needed. Deploy version: contains NO secrets (set them as environment variables on the host)."""
+Standard library only (sqlite3 included). No other files needed. TEST version: contains the bot token and phone. Public GitHub = public token. Replace the token after testing."""
 import json, os, re, threading, time, urllib.error, urllib.request
 
 HERE = os.environ.get("DATA_DIR") or (os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd())
@@ -7,13 +7,13 @@ os.makedirs(HERE, exist_ok=True)   # database + state live here (use a persisten
 _lock = threading.Lock()
 
 CONFIG = {   # مقدارهای محرمانه را در پنل هاست (Environment Variables) وارد کنید، نه اینجا
-    "SOROUSH_BOT_TOKEN": "",
+    "SOROUSH_BOT_TOKEN": "71366410:FkOjewxyoswhs6okxb2Xi9arCr1Pxr78McY",
     "SOROUSH_API_BASE": "https://api.splus.ir",
     "SOROUSH_BOT_LINK": "https://splus.ir/Crmappbot",
-    "PAY_LINK": "",
+    "PAY_LINK": "https://donito.me/crm",
     "CLAN_BOT_TOKEN": "",
     "GAPGPT_API_KEY": "",
-    "CREATOR_PHONE": "",
+    "CREATOR_PHONE": "09019187810",
 }
 
 
@@ -22,11 +22,42 @@ def log(*a):
         print(time.strftime("%H:%M:%S"), *a, flush=True)
 
 
+def _cfg_files():
+    out, dirs = {}, []
+    for d in (HERE, os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else "", os.getcwd()):
+        if d and d not in dirs:
+            dirs.append(d)
+    for d in dirs:
+        for name in ("config.txt", "requirements.txt"):
+            try:
+                lines = open(os.path.join(d, name), encoding="utf-8").read().splitlines()
+            except OSError:
+                continue
+            for ln in lines:
+                ln = ln.strip()
+                if name == "requirements.txt":      # pip ignores '#' lines, so settings can hide there
+                    if not ln.startswith("#CRM "):
+                        continue
+                    ln = ln[5:].strip()
+                elif not ln or ln.startswith("#"):
+                    continue
+                if "=" in ln:
+                    k, v = ln.split("=", 1)
+                    k, v = k.strip(), v.strip().strip('"\'')
+                    if k in CONFIG and v:
+                        out.setdefault(k, v)
+    return out
+
+
 def load_env():
+    found = _cfg_files()
     for k, v in CONFIG.items():
-        if v:
-            os.environ.setdefault(k, v)   # values set in the host panel always win
-    log("config loaded (environment mode)")
+        if os.environ.get(k):
+            continue                        # values set in the host panel always win
+        val = found.get(k) or v
+        if val:
+            os.environ[k] = val
+    log("config loaded; from files:", ", ".join(sorted(found)) or "none")
 
 
 def post(url, body, timeout=40):
@@ -130,7 +161,7 @@ HTML = r"""<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>پیام‌رسان CRM</title>
 <link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#e91e63"><link rel="apple-touch-icon" href="/icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&family=Lalezar&family=Mirza&family=Rakkas&family=Aref+Ruqaa&family=Reem+Kufi&family=Katibeh&family=Lemonada&family=El+Messiri&family=Changa&family=Harmattan&family=Amiri&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f2f3f7;--card:#fff;--tx:#1c1c1e;--mut:#6f6f76;--line:#e3e3e8;--ac:#e91e63;--blue:#2d9cdb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2b2b2d;--card:#38383a;--tx:#f2f2f2;--mut:#a3a3a8;--line:#4a4a4d;color-scheme:dark}}
@@ -165,6 +196,7 @@ input,textarea{box-sizing:border-box;border:1px solid var(--line);background:var
 .login .btn{width:100%;max-width:300px}
 .logo{color:var(--tx)}.logo svg{width:90px;height:90px}
 .cred{font-size:11px;font-weight:700;opacity:.75}
+.warn{background:#ffebee;color:#c62828;border:1px solid #ef9a9a;border-radius:10px;padding:6px 8px;font-size:11px;font-weight:700;line-height:1.7;margin-bottom:8px}
 .pad{padding:12px 14px}
 h3{margin:16px 0 8px;font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -206,6 +238,18 @@ form{display:flex;gap:8px;padding:8px 10px;background:var(--card);border-top:1px
 .bk{background:none;border:0;color:inherit;font-size:22px;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 18px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9;max-width:90%;text-align:center}
 #toast.on{opacity:1}
+
+.vf{display:inline-block;width:16px;height:16px;font-size:0;vertical-align:-3px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%231d9bf0'/%3E%3Cpath d='M7 12.5l3.2 3.2L17 9' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.rq{border-right:3px solid var(--ac);background:var(--bg);border-radius:6px;padding:3px 8px;margin:4px 0;font-size:12px;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rpl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 12px;background:var(--card);border-top:1px solid var(--line);font-size:12px}
+.mimg{max-width:100%;max-height:320px;border-radius:10px;display:block;margin:4px auto;cursor:pointer}
+audio{width:100%;max-width:240px;height:36px}
+.tc{border-radius:16px;overflow:hidden;background:linear-gradient(#1e9bff,#2aa5ff 70%,#0f6fc0);color:#12304a;text-align:center;flex:1;padding-bottom:6px}
+.tc .bn{height:84px;background:radial-gradient(circle at 12% 40%,#f9c800 0 17px,transparent 18px),radial-gradient(circle at 40% 75%,#f9c800 0 17px,transparent 18px),radial-gradient(circle at 68% 30%,#f9c800 0 17px,transparent 18px),radial-gradient(circle at 92% 70%,#f9c800 0 17px,transparent 18px),#3b3a3d}
+.tc .tav{width:68px;height:68px;margin:-34px auto 4px;border-radius:50%;border:3px solid #fff;overflow:hidden;cursor:pointer;position:relative}
+.tc .tt{padding:4px 14px;font-size:15px;line-height:1.9}
+.tc .tu{color:#1b00c8;direction:ltr;font-size:16px}
+.tc .ts{text-align:left;padding:2px 14px 0;font-size:12px;opacity:.7}
 </style>
 </head>
 <body>
@@ -226,16 +270,18 @@ const OPT={
  shape:[['circle','دایره','circle'],['rounded','مربع گرد','rounded'],['hex','شش‌ضلعی','hex'],['diamond','لوزی','diamond'],['heart','قلب','heart']],
  color:[['def','پیش‌فرض',''],['pink','صورتی','#e91e63'],['red','قرمز','#e53935'],['orange','نارنجی','#ef6c00'],['gold','طلایی','#f9a825'],['yellow','زرد','#fdd835'],['green','سبز','#43a047'],['teal','فیروزه‌ای','#00897b'],['sky','آبی آسمانی','#039be5'],['blue','آبی','#1e88e5'],['navy','سرمه‌ای','#3949ab'],['purple','بنفش','#8e24aa'],['gray','خاکستری','#9e9e9e']],
  frame:[['none','ساده',''],['gold','طلایی','f-gold'],['neon','نئون آبی','f-neon'],['teal','نئون سبز','f-teal'],['rose','رز گرادیان','f-rose']],
- status:[['none','بدون وضعیت',''],['busy','مشغول','🔴 مشغول'],['meet','در جلسه','📅 در جلسه'],['away','بیرونم','🚶 بیرونم'],['dnd','مزاحم نشوید','⛔ مزاحم نشوید'],['ninja','نینجا','🥷 نینجا'],['fire','در آتش','🔥 در آتش'],['king','پادشاه','👑 پادشاه'],['cool','خفن','😎 خفن'],['vip','وی‌آی‌پی','💫 VIP'],['diamond','الماسی','💎 الماسی'],['rocket','پرواز','🚀 در حال پرواز'],['storm','طوفانی','⚡ طوفانی'],['lion','شیر','🦁 شیر'],['wolf','گرگ تنها','🐺 گرگ تنها'],['skull','خطرناک','💀 خطرناک'],['devil','شیطون','😈 شیطون'],['angel','فرشته','😇 فرشته'],['ghost','روح','👻 روح'],['alien','فضایی','👽 فضایی'],['game','گیمر','🎮 گیمر'],['music','موزیک','🎧 در حال موزیک'],['gym','باشگاه','💪 باشگاه'],['study','درس','📚 درس‌خوان'],['work','سرکار','💼 سرکارم'],['car','در راه','🚗 در راهم'],['trip','سفر','✈️ در سفرم'],['coffee','قهوه','☕ قهوه‌خور'],['food','گرسنه','🍕 گرسنه‌ام'],['sleep','خوابیده','😴 خوابیده'],['night','شب‌زنده‌دار','🌙 شب‌زنده‌دار'],['love','عاشق','😍 عاشق'],['sad','دلشکسته','💔 دلشکسته'],['rain','بارونی','🌧 دلم بارونیه'],['party','جشن','🎉 جشنه'],['star','ستاره','⭐ ستاره']]};
-const PRICE={shape:400,color:500,frame:1000,status:700,custom:1500,admin:10000};
-const LBL={shape:'شکل عکس پروفایل',color:'رنگ متن پیام',frame:'قاب پیام',status:'وضعیت من',custom:'قاب اختصاصی',admin:'ادمین گپ عمومی'};
+ status:[['none','بدون وضعیت',''],['busy','مشغول','🔴 مشغول'],['meet','در جلسه','📅 در جلسه'],['away','بیرونم','🚶 بیرونم'],['dnd','مزاحم نشوید','⛔ مزاحم نشوید'],['ninja','نینجا','🥷 نینجا'],['fire','در آتش','🔥 در آتش'],['king','پادشاه','👑 پادشاه'],['cool','خفن','😎 خفن'],['vip','وی‌آی‌پی','💫 VIP'],['diamond','الماسی','💎 الماسی'],['rocket','پرواز','🚀 در حال پرواز'],['storm','طوفانی','⚡ طوفانی'],['lion','شیر','🦁 شیر'],['wolf','گرگ تنها','🐺 گرگ تنها'],['skull','خطرناک','💀 خطرناک'],['devil','شیطون','😈 شیطون'],['angel','فرشته','😇 فرشته'],['ghost','روح','👻 روح'],['alien','فضایی','👽 فضایی'],['game','گیمر','🎮 گیمر'],['music','موزیک','🎧 در حال موزیک'],['gym','باشگاه','💪 باشگاه'],['study','درس','📚 درس‌خوان'],['work','سرکار','💼 سرکارم'],['car','در راه','🚗 در راهم'],['trip','سفر','✈️ در سفرم'],['coffee','قهوه','☕ قهوه‌خور'],['food','گرسنه','🍕 گرسنه‌ام'],['sleep','خوابیده','😴 خوابیده'],['night','شب‌زنده‌دار','🌙 شب‌زنده‌دار'],['love','عاشق','😍 عاشق'],['sad','دلشکسته','💔 دلشکسته'],['rain','بارونی','🌧 دلم بارونیه'],['party','جشن','🎉 جشنه'],['star','ستاره','⭐ ستاره']],
+ font:[['def','پیش‌فرض',''],['lalezar','لاله‌زار',"'Lalezar',cursive"],['mirza','میرزا',"'Mirza',serif"],['rakkas','رکاس',"'Rakkas',cursive"],['aref','عارف رقعه',"'Aref Ruqaa',serif"],['reem','ریم کوفی',"'Reem Kufi',sans-serif"],['katibeh','کتیبه',"'Katibeh',cursive"],['lemon','لیمونادا',"'Lemonada',cursive"],['elm','المسیری',"'El Messiri',sans-serif"],['changa','چانگا',"'Changa',sans-serif"],['harm','هارماتان',"'Harmattan',sans-serif"],['amiri','امیری',"'Amiri',serif"],['nast','نستعلیق',"'Noto Nastaliq Urdu',serif"]]};
+const PRICE={shape:500,color:500,frame:750,status:500,custom:1250,admin:7500};
+const TOM={shape:20000,color:20000,frame:30000,status:20000,custom:50000,admin:300000};
+const LBL={font:'فونت پیام',shape:'شکل عکس پروفایل',color:'رنگ متن پیام',frame:'قاب پیام',status:'وضعیت من',custom:'قاب اختصاصی',admin:'ادمین گپ عمومی'};
 const DESC={shape:'همهٔ شکل‌ها با یک بار خرید',color:'همهٔ رنگ‌ها با یک بار خرید',frame:'همهٔ قاب‌ها با یک بار خرید',status:'بیش از ۳۰ وضعیت خفن با یک بار خرید',custom:'اسم و تصویر دلخواه (با تأیید ادمین)',admin:'ادمین گپ عمومی + تیک آبی'};
-const PACKS=[[500,10000],[1000,20000],[5000,95000],[10000,180000]];
+const PACKS=[[500,20000,''],[1000,30000,''],[5000,120000,'🔥 ویژه مدت محدود'],[10000,200000,'😍 پیشنهاد فوق ویژه']];
 const RES=/(ادمین|سازنده|مدیر|پشتیبان|admin|creator|support)/i;
 const now=Date.now();
 const BOT={name:'ربات',user:'help_bot',shape:'circle',color:'',frame:'',status:'🤖 ربات',stars:5};
 const dflt={logged:false,coins:0,phone:'',code:Math.random().toString(36).slice(2,8),dn:'',un:'',bio:'',bd:'',bdShow:false,photo:'',lastDaily:'',invites:0,theme:'',creator:false,own:{},
- cf:{name:'',img:'',status:'none'},sel:{shape:'circle',color:'def',frame:'none',status:'none'},
+ cf:{name:'',img:'',status:'none'},sel:{shape:'circle',color:'def',frame:'none',status:'none',font:'def'},
  chats:[{id:'pub',name:'گپ عمومی',pin:1,verified:1,unread:12},{id:'saved',name:'پیام‌های ذخیره‌شده',unread:0},{id:'bot',name:'ربات راهنما',unread:3}],
  msgs:{pub:[{s:{name:'سارا',user:'sara_v',shape:'hex',color:'#ef6c00',frame:'f-neon',status:'🥷 نینجا',admin:1,stars:5},t:'به گپ عمومی خوش آمدید 👋',ts:now-3600000},{s:{name:'امیر',user:'amir_k',shape:'circle',color:'',frame:'',status:'',stars:4},t:'سلام بچه‌ها',ts:now-120000}],saved:[],bot:[{s:BOT,t:'سلام! از فروشگاه با سکه آیتم بخر.',ts:now-60000}]}};
 function load(){try{return JSON.parse(localStorage.getItem('msgr2'))}catch(e){return null}}
@@ -248,13 +294,21 @@ let V={tab:'chat',chat:null,q:'',edit:0};
 function opts(t){let o=OPT[t].slice();
  if(t==='frame'){if(S.cf.status==='ok')o.push(['custom','قاب اختصاصی','f-custom']);if(S.creator)o.push(['crown','تاج سازنده','f-crown'])}
  return o}
-const unl=(t,x)=>x[0]===OPT[t][0][0]||S.creator||S.own[t]||x[0]==='custom';
+const unl=(t,x)=>x[0]===OPT[t][0][0]||t==='font'||S.creator||S.own[t]||x[0]==='custom';
 function val(t){const o=opts(t);return (o.find(x=>x[0]===S.sel[t])||o[0])[2]}
-function meObj(){return {name:S.dn||'کاربر',user:S.un,shape:val('shape'),color:val('color'),frame:val('frame'),cfi:S.cf,status:val('status'),admin:S.own.admin||S.creator,creator:S.creator,img:S.photo,stars:5}}
+function meObj(){return {name:S.dn||'کاربر',user:S.un,shape:val('shape'),color:val('color'),frame:val('frame'),cfi:S.cf,status:val('status'),font:val('font'),admin:S.own.admin||S.creator,creator:S.creator,img:S.photo,stars:5}}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
 function av(name,shape,size,img){let h=0;for(const ch of name)h+=ch.charCodeAt(0);
  return `<div class="av sh-${shape}" style="width:${size}px;height:${size}px;font-size:${size/2.3}px;background:${img?`url(${img}) center/cover`:`hsl(${h%360} 50% 42%)`}">${img?'':esc([...name][0]||'ک')}</div>`}
-function render(){
+function hist(){
+ const deep=!!(V.view||V.edit||V.chat!=null||V.tab!=='chat');
+ const st=history.state&&history.state.d;
+ if(S.logged&&deep&&!st){history.pushState({d:1},'')}
+ else if(!deep&&st){history.back();return true}
+ return false;
+}
+function render(){if(hist())return;render0()}
+function render0(){
  const r=document.documentElement;
  S.theme?r.setAttribute('data-theme',S.theme):r.removeAttribute('data-theme');
  r.style.setProperty('--ac',S.creator?'#d4a017':'#e91e63');
@@ -320,15 +374,21 @@ function listChats(){
 }
 function openChat(id){V.chat=id;V.poll=0;S.chats.find(c=>c.id===id).unread=0;save();render()}
 const ago=ts=>Date.now()-ts<60000?'لحظاتی پیش':new Date(ts).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'});
+const pvT=m=>m.k==='img'?'📷 عکس':m.k==='voice'?'🎤 پیام صوتی':m.k==='coin'?'🪙 انتقال سکه':String(m.t||'').slice(0,60);
 function msg(m,i){
  const s=m.me?meObj():m.s;
+ if(m.k==='coin'){let d={};try{d=JSON.parse(m.t)}catch(e){}
+  return `<div class="mrow" id="m${m.id||''}"><div class="tc"><div class="bn"></div><div class="tav" onclick="openUser(${m.uid||0})">${av(s.name,'circle',62,s.img)}</div><div class="tt">انتقال ${fa(d.n||0)} سکه به کاربر ${esc(d.to||'')} از طرف ${esc(s.name)}</div><div class="tu">@${esc(s.user)}</div><div class="ts">${ago(m.ts)}</div></div></div>`}
  const cf=s.frame==='f-custom'&&s.cfi&&s.cfi.img?s.cfi:null;
- return `<div class="mrow"><div class="side" onclick="openUser(${m.uid||0})">${av(s.name,s.shape,48,s.img)}<span style="color:#fbc02d">${'★'.repeat(s.stars||5)}</span>${s.status?`<span class="mut">${esc(s.status)}</span>`:''}</div>
+ const body=m.poll?pollHtml(m,i):m.k==='img'?`<img class="mimg" src="${m.media}" onclick="window.open(this.src)">`:m.k==='voice'?`<audio controls preload="none" src="${m.media}"></audio>`:esc(m.t);
+ const rq=m.rp?`<div class="rq" onclick="goMsg(${m.rp.id})"><b>${esc(m.rp.name)}</b>: ${esc(m.rp.t)}</div>`:'';
+ const acts=API?`<button onclick="rReply(${i})">↩️</button>${R.canPin?`<button onclick="rPin(${m.id})">📌</button>`:''}`:`<button onclick="like(${i})">${m.l?'❤️':'🤍'}</button><button onclick="keep(${i})">🔖</button><button onclick="pin(${i})">📌</button>`;
+ return `<div class="mrow" id="m${m.id||''}"><div class="side" onclick="openUser(${m.uid||0})">${av(s.name,s.shape,48,s.img)}<span style="color:#fbc02d">${'★'.repeat(s.stars||5)}</span>${s.status?`<span class="mut">${esc(s.status)}</span>`:''}</div>
  <div class="mc ${s.frame}"${cf?` style="background:url(${cf.img}) center/cover"`:''}>${cf?`<div class="cfn">${esc(cf.name)}</div>`:''}
  <div class="nm ${s.creator?'cr':''}">${esc(s.name)}${s.creator?' 👑':''}${s.admin&&!s.creator?' <span class="vf">✔</span>':''}</div>
- <div class="mut small" dir="ltr" style="text-align:right">@${esc(s.user)}</div>
- <div class="mt" style="color:${s.color||'var(--tx)'}">${m.poll?pollHtml(m,i):esc(m.t)}</div>
- <div class="act">${API?'':`<button onclick="like(${i})">${m.l?'❤️':'🤍'}</button><button onclick="keep(${i})">🔖</button><button onclick="pin(${i})">📌</button>`}<span class="mut small">${ago(m.ts)}</span></div></div></div>`;
+ <div class="mut small" dir="ltr" style="text-align:right">@${esc(s.user)}</div>${rq}
+ <div class="mt" style="color:${s.color||'var(--tx)'};font-family:${s.font||'inherit'}">${body}</div>
+ <div class="act">${acts}<span class="mut small">${ago(m.ts)}</span></div></div></div>`;
 }
 function chatView(){if(API)return rChatView();
  const c=S.chats.find(x=>x.id===V.chat);
@@ -382,12 +442,12 @@ function preview(t){
 function pcard(t){
  const own=S.own[t]||S.creator;
  return `<div class="card"><div class="pv">${preview(t)}</div><b>${LBL[t]}</b><div class="mut small">${DESC[t]}</div>
- <div class="mut small">${fa(PRICE[t])} سکه (${toman(PRICE[t])})</div>
- <button class="btn ${own?'b2':''}" onclick="${own?`go('me')`:`buy('${t}')`}">${own?'انتخاب از پروفایل ←':'خرید'}</button></div>`;
+ <div class="mut small">🪙 ${fa(PRICE[t])} سکه · یا ${fa(TOM[t]/1000)} هزار تومان</div>
+ ${own?`<button class="btn b2" onclick="go('me')">انتخاب از پروفایل ←</button>`:`<button class="btn" onclick="buy('${t}')">خرید با سکه</button>${API?`<button class="btn b2" onclick="openPayItem('${t}')">پرداخت با لینک دونیت</button>`:''}`}</div>`;
 }
 function shopTab(){
  $('#main').innerHTML=`<div class="pad"><div class="grid">${['shape','color','frame','status','custom','admin'].map(pcard).join('')}</div>
- <h3>خرید سکه</h3><div class="grid">${PACKS.map(p=>`<div class="card"><div class="pv" style="font-size:30px">🪙</div><b>${fa(p[0])} سکه</b><div class="mut small">${fa(p[1]/1000)} هزار تومان</div><button class="btn b2" onclick="packClick(${p[0]})">خرید</button></div>`).join('')}</div></div>`;
+ <h3>خرید سکه</h3><div class="grid">${PACKS.map(p=>`<div class="card">${WARN}${p[2]?`<div class="pill" style="color:var(--ac);font-weight:700">${p[2]}</div>`:''}<div class="pv" style="font-size:30px">🪙</div><b>${fa(p[0])} سکه</b><div class="mut small">${fa(p[1]/1000)} هزار تومان</div><button class="btn b2" onclick="packClick(${p[0]})">خرید</button></div>`).join('')}</div></div>`;
 }
 function buy(t){if(API)return rBuy(t);
  if(S.creator||S.own[t])return;
@@ -405,15 +465,16 @@ function cfCard(){
  const st=S.cf.status;
  return `<div class="mut small">قاب اختصاصی</div><div class="fld"><input id="cn" maxlength="20" placeholder="اسم روی قاب" value="${esc(S.cf.name)}"></div>
  <label class="btn b2 sm">انتخاب تصویر قاب<input type="file" accept="image/*" hidden onchange="cfImg(this)"></label>
- <button class="btn sm" onclick="submitCF()">${S.creator?'ثبت':'ارسال برای تأیید'}</button>
+ <button class="btn sm" onclick="submitCF()">${S.creator||API?'ثبت':'ارسال برای تأیید'}</button>
  ${st==='pending'?'<p class="pill">⏳ در انتظار تأیید ادمین</p><br><button class="btn b3 sm" onclick="S.cf.status=\'ok\';save();render()">تأیید ادمین (فقط نمایشی)</button>':st==='ok'?'<p class="pill">✅ تأیید شد؛ از قاب‌ها انتخابش کنید</p>':''}`;
 }
 function rs(f,n,cb){const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),m=Math.min(i.width,i.height);x.drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,n,n);cb(c.toDataURL('image/jpeg',.8))};i.src=r.result};r.readAsDataURL(f)}
 function cfImg(inp){const f=inp.files[0];if(f)rs(f,256,d=>{S.cf.img=d;save();toast('تصویر انتخاب شد؛ حالا ثبت کنید')})}
-function submitCF(){
+async function submitCF(){
  const n=$('#cn').value.trim();
  if(!S.creator&&RES.test(n))return toast('این نام رزرو شده است');
  if(!n||!S.cf.img)return toast('اسم و تصویر قاب را وارد کنید');
+ if(API){const j=await api('/api/profile',{cf:{name:n,img:S.cf.img}});if(j){applyUser(j);render();toast('قاب اختصاصی ثبت شد ✅ حالا از قاب‌ها انتخابش کنید')}return}
  S.cf={name:n,img:S.cf.img,status:S.creator?'ok':'pending'};save();render();
 }
 function meTab(){
@@ -426,7 +487,7 @@ function meTab(){
  <button class="btn b2" onclick="V.edit=1;render()">ویرایش پروفایل</button>${S.creator&&API?'<br><button class="btn b3" onclick="V.view=\'bad\';render()">📋 لیست بدخواهان</button>':''}${S.creator&&API?'<br><button class="btn b3" onclick="V.view=\'payadm\';render()">💳 درخواست‌های خرید سکه</button>':''}
  <div class="card" style="margin-top:10px"><b>سکه‌های من: 🪙 ${fa(S.coins)}</b><br><button class="btn" onclick="daily()">دریافت ۵ سکه ورود روزانه</button></div>
  ${inviteCard()}${S.creator&&API?giftCard():''}
- <div class="card"><b>شخصی‌سازی</b>${['shape','color','frame','status'].map(chips).join('')}${cfCard()}</div>
+ <div class="card"><b>شخصی‌سازی</b>${['shape','color','frame','status','font'].map(chips).join('')}${cfCard()}</div>
  <div class="card"><button class="btn b3 sm" onclick="theme()">حالت شب/روز</button> <button class="btn b3 sm" onclick="logout()">خروج</button></div></div>`;
 }
 function editView(){
@@ -474,14 +535,16 @@ async function api(path,body){
   return j;
  }catch(e){toast('اتصال به سرور برقرار نیست');return null}
 }
-function applyUser(u){if(u.coins!==undefined){S.coins=u.coins;S.own=u.owned||{};S.icode=u.icode;S.invited=u.invited||0;S.pending=u.pending||0;S.usedCode=!!u.used_code}S.uid=u.id;S.dn=u.name;S.un=u.username;S.bio=u.bio||'';S.photo=u.img||'';S.phone=u.phone||S.phone;S.creator=!!u.creator;save()}
+function applyUser(u){if(u.coins!==undefined){S.coins=u.coins;S.own=u.owned||{};S.icode=u.icode;S.invited=u.invited||0;S.pending=u.pending||0;S.usedCode=!!u.used_code}S.uid=u.id;S.dn=u.name;S.un=u.username;S.bio=u.bio||'';S.photo=u.img||'';S.phone=u.phone||S.phone;S.creator=!!u.creator;
+ if(API)S.cf=u.cf?{name:u.cf.name,img:u.cf.img,status:'ok'}:{name:'',img:'',status:'none'};
+ save()}
 function selVals(sl){
  sl=sl||{};const g=t=>{const o=OPT[t].find(x=>x[0]===sl[t]);return o?o[2]:OPT[t][0][2]};
- return {shape:g('shape'),color:g('color'),frame:sl.frame==='crown'?'f-crown':sl.frame==='custom'?'f-custom':g('frame'),status:g('status')};
+ return {shape:g('shape'),color:g('color'),frame:sl.frame==='crown'?'f-crown':sl.frame==='custom'?'f-custom':g('frame'),status:g('status'),font:g('font')};
 }
 function mapMsg(m){
  const s=m.s,v=selVals(s.sel);
- return {id:m.id,uid:m.uid,me:m.uid===S.uid?1:0,t:m.t,ts:m.ts,s:{name:s.name,user:s.user,img:s.img,shape:v.shape,color:v.color,frame:v.frame,status:v.status,admin:s.admin,creator:s.creator,stars:5}};
+ return {id:m.id,uid:m.uid,me:m.uid===S.uid?1:0,t:m.t,k:m.k||'',ts:m.ts,rp:m.rp,media:(m.k==='img'||m.k==='voice')?`${API}/api/media/${m.id}?t=${S.tok}`:'',s:{name:s.name,user:s.user,img:s.img,shape:v.shape,color:v.color,frame:v.frame,font:v.font,status:v.status,admin:s.admin,creator:s.creator,cfi:s.cf,stars:5}};
 }
 async function rFetch(){const j=await api('/api/chats');if(j)R.chats=j}
 async function rLoad(){await rFetch();rList()}
@@ -494,7 +557,7 @@ function rChatsTab(){
 }
 function rList(){
  const el=$('#list');if(!el||V.q.trim().length>=2)return;
- el.innerHTML=R.chats.map(c=>`<div class="row" onclick="rOpen(${c.id})">${av(c.title||'؟','circle',46,c.img)}<div class="rt"><b>${esc(c.title)}${c.id===1?' 📌':''}${c.type==='channel'?' 📢':''}</b><span class="mut">${esc(c.last||'پیامی نیست')}</span></div>${c.unread?`<i class="bd">${c.unread>99?'۹۹+':fa(c.unread)}</i>`:''}</div>`).join('')||'<p class="mut c">چتی نیست؛ دنبال کسی بگردید</p>';
+ el.innerHTML=R.chats.map(c=>`<div class="row" onclick="rOpen(${c.id})">${av(c.title||'؟','circle',46,c.img)}<div class="rt"><b>${esc(c.title)}${c.adm?' <span class="vf">✔</span>':''}${c.id===1?' 📌':''}${c.type==='channel'?' 📢':''}</b><span class="mut">${esc(c.last||'پیامی نیست')}</span></div>${c.unread?`<i class="bd">${c.unread>99?'۹۹+':fa(c.unread)}</i>`:''}</div>`).join('')||'<p class="mut c">چتی نیست؛ دنبال کسی بگردید</p>';
 }
 let rst=null;
 function rSearch(){
@@ -508,20 +571,28 @@ function rSearch(){
 }
 async function rJoin(id,member){if(!member){if(!await api('/api/chat/join',{id}))return}await rFetch();rOpen(id)}
 function rOpen(id){V.chat=id;V.view=null;render()}
-function rBack(){clearInterval(R.timer);V.chat=null;render()}
+function rBack(){clearInterval(R.timer);V.chat=null;V.reply=null;render()}
 function rChatView(){
  const c=R.chats.find(x=>x.id===V.chat)||{title:'چت',type:'',role:'',peer:null};
  R.cur=c;const canPost=c.type!=='channel'||['owner','admin'].includes(c.role);
- $('#app').innerHTML=`<header><button class="bk" onclick="rBack()">→</button><b ${c.peer?`onclick="openUser(${c.peer})" style="cursor:pointer"`:''}>${esc(c.title)}${c.type==='channel'?' 📢':''}</b><span class="cred">سازنده ممد فدایی</span></header>
- <main id="mw"><div id="msgs"></div></main>
- ${canPost?`<form onsubmit="rSend(event)"><input id="mi" autocomplete="off" placeholder="پیام…"><button class="btn sm">ارسال</button></form>`:'<div class="pad c mut small">فقط ادمین‌ها می‌توانند پست بگذارند</div>'}`;
- R.msgs=[];R.last=0;clearInterval(R.timer);rPoll(true);R.timer=setInterval(()=>rPoll(false),2500);
+ const grp=['group','channel','public'].includes(c.type);
+ $('#app').innerHTML=`<header><button class="bk" onclick="rBack()">→</button><b ${c.peer?`onclick="openUser(${c.peer})"`:grp?`onclick="openInfo(${c.id})"`:''} style="cursor:pointer">${esc(c.title)}${c.type==='channel'?' 📢':''}${grp?' ⓘ':''}</b><span class="cred">سازنده ممد فدایی</span></header><div id="pb"></div>
+ <main id="mw"><div id="msgs"></div></main><div id="rpb"></div>
+ ${canPost?`<form onsubmit="rSend(event)"><button type="button" class="bk" onclick="$('#fi').click()">📷</button><input id="fi" type="file" accept="image/*" hidden onchange="rImg(this)"><button type="button" class="bk" id="vb" onclick="rVoice()">🎤</button><input id="mi" autocomplete="off" placeholder="پیام…"><button class="btn sm">ارسال</button></form>`:'<div class="pad c mut small">فقط ادمین‌ها می‌توانند پست بگذارند</div>'}`;
+ V.reply=null;R.msgs=[];R.last=0;R.pin=null;R.canPin=false;clearInterval(R.timer);rPoll(true);R.timer=setInterval(()=>rPoll(false),2500);
 }
+function pinBar2(){const e=$('#pb');if(e)e.innerHTML=R.pin?`<div class="pinbar" onclick="goMsg(${R.pin.id})">📌 ${esc(R.pin.t)} ${R.canPin?`<span class="mut small" onclick="event.stopPropagation();rPin(0)">(برداشتن)</span>`:''}</div>`:''}
+function goMsg(id){const e=$('#m'+id);if(e){e.scrollIntoView({block:'center'});e.style.outline='2px solid var(--ac)';setTimeout(()=>{e.style.outline=''},1300)}else toast('پیام در لیست فعلی نیست')}
+async function rPin(id){if(R.pin&&R.pin.id===id)id=0;const j=await api('/api/pin',{chat:V.chat,id});if(j){R.pin=j.pin;pinBar2();toast(id?'سنجاق شد 📌':'سنجاق برداشته شد')}}
+function rReply(i){const m=R.msgs[i];if(!m)return;V.reply={id:m.id,name:(m.me?meObj():m.s).name,t:pvT(m)};rpBar();const x=$('#mi');if(x)x.focus()}
+function rpBar(){const e=$('#rpb');if(e)e.innerHTML=V.reply?`<div class="rpl"><span>↩️ ${esc(V.reply.name)}: ${esc(V.reply.t)}</span><button class="bk" style="font-size:16px" onclick="V.reply=null;rpBar()">✕</button></div>`:''}
 async function rPoll(first){
  const cid=V.chat;if(cid==null||R.busy)return;R.busy=1;
  try{
   const j=await api(`/api/messages?chat=${cid}&after=${R.last}`);
-  if(!j||V.chat!==cid||!j.msgs.length)return;
+  if(!j||V.chat!==cid)return;
+  R.canPin=!!j.can_pin;R.pin=j.pin;pinBar2();
+  if(!j.msgs.length)return;
   const box=$('#msgs'),w=$('#mw');if(!box)return;
   const atEnd=first||w.scrollHeight-w.scrollTop-w.clientHeight<90;
   j.msgs.forEach(m=>{const mm=mapMsg(m);R.msgs.push(mm);box.insertAdjacentHTML('beforeend',msg(mm,R.msgs.length-1));R.last=Math.max(R.last,m.id)});
@@ -530,7 +601,27 @@ async function rPoll(first){
 }
 async function rSend(e){
  e.preventDefault();const i=$('#mi'),t=i.value.trim();if(!t)return;i.value='';
- const j=await api('/api/send',{chat:V.chat,text:t});if(j)rPoll(false);else i.value=t;
+ const j=await api('/api/send',{chat:V.chat,text:t,reply:V.reply?V.reply.id:0});
+ if(j){V.reply=null;rpBar();rPoll(false)}else i.value=t;
+}
+function rz(f,mx,cb){const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,mx/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.7))};i.onerror=()=>toast('تصویر نامعتبر است');i.src=r.result};r.readAsDataURL(f)}
+async function sendMedia(d){const j=await api('/api/send',{chat:V.chat,media:d,reply:V.reply?V.reply.id:0});if(j){V.reply=null;rpBar();rPoll(false)}}
+function rImg(inp){const f=inp.files[0];inp.value='';if(!f)return;rz(f,960,d=>{if(d.length>420000)return toast('عکس خیلی بزرگ است');sendMedia(d)})}
+let REC=null,REC_T=0;
+async function rVoice(){
+ if(REC){REC.stop();return}
+ if(!navigator.mediaDevices||!window.MediaRecorder)return toast('مرورگر شما ضبط صدا را پشتیبانی نمی‌کند');
+ try{
+  const st=await navigator.mediaDevices.getUserMedia({audio:true});
+  const mt=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(x=>MediaRecorder.isTypeSupported(x))||'';
+  const ch=[],cid=V.chat,mr=new MediaRecorder(st,Object.assign({audioBitsPerSecond:24000},mt?{mimeType:mt}:{}));
+  mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+  mr.onstop=()=>{clearTimeout(REC_T);st.getTracks().forEach(t=>t.stop());REC=null;const b=$('#vb');if(b){b.textContent='🎤';b.style.color=''}
+   const blob=new Blob(ch,{type:mr.mimeType||mt||'audio/webm'});if(blob.size<800||V.chat!==cid)return;
+   const fr=new FileReader();fr.onload=()=>{if(fr.result.length>600000)return toast('پیام صوتی خیلی بلند است');sendMedia(fr.result)};fr.readAsDataURL(blob)};
+  mr.start();REC=mr;const b=$('#vb');if(b){b.textContent='⏹';b.style.color='#e53935'}
+  toast('در حال ضبط… برای ارسال دوباره بزنید');REC_T=setTimeout(()=>{if(REC)REC.stop()},60000);
+ }catch(e){toast('اجازهٔ میکروفون داده نشد')}
 }
 async function openUser(id){
  if(!API||!id)return;
@@ -540,12 +631,30 @@ async function openUser(id){
 }
 function rViews(){
  if(V.view==='user')return userView();
+ if(V.view==='info')return infoView();
  if(V.view==='contacts')return contactsView();
  if(V.view==='pay')return payView();
  if(V.view==='payadm')return payAdmView();
  if(V.view==='bad')return badView();
  return newView();
 }
+async function openInfo(id){const j=await api('/api/chat/info?id='+id);if(!j)return;R.info=j;V.view='info';clearInterval(R.timer);render()}
+function infoView(){
+ const c=R.info;
+ $('#app').innerHTML=`<header><button class="bk" onclick="V.view=null;render()">→</button><b>${c.type==='channel'?'کانال':'گروه'}</b><span class="cred">سازنده ممد فدایی</span></header>
+ <main><div class="pad c"><div class="ph">${av(c.title,'circle',96,c.img)}</div><h2 style="margin:8px 0 0">${esc(c.title)}</h2>${c.username?`<p class="mut" dir="ltr" style="margin:2px 0">@${esc(c.username)}</p>`:''}<p class="mut small">${fa(c.total)} عضو</p>
+ ${c.can_edit?`<div class="card"><b>ویرایش</b><br><label class="btn b2 sm">تغییر عکس<input type="file" accept="image/*" hidden onchange="chPhoto(this)"></label>${c.img?'<button class="btn b3 sm" onclick="chDelPhoto()">حذف عکس</button>':''}
+ <div class="fld">عنوان<input id="ct" maxlength="50" value="${esc(c.title)}"></div>${c.type==='public'?'':`<div class="fld">نام‌کاربری<input id="cu" dir="ltr" maxlength="32" value="${esc(c.username||'')}"></div>`}<button class="btn sm" onclick="chSave()">ذخیره</button></div>`:''}
+ ${c.id!==1&&c.role!=='owner'?'<button class="btn b3 sm" onclick="chLeave()">خروج از '+(c.type==='channel'?'کانال':'گروه')+'</button>':''}</div>
+ <h3 class="pad">اعضا</h3>${c.members.map(m=>`<div class="row" onclick="openUser(${m.id})">${av(m.name,'circle',40,m.img)}<div class="rt"><b>${esc(m.name)}${m.creator?' 👑':m.admin?' <span class="vf">✔</span>':''}</b><span class="mut" dir="ltr">@${esc(m.username)}${m.role!=='member'?' · '+(m.role==='owner'?'owner':'admin'):''}</span></div>${c.role==='owner'&&c.id!==1&&m.role!=='owner'?`<button class="btn sm b2" onclick="event.stopPropagation();chRole(${m.id},${m.role==='admin'?0:1})">${m.role==='admin'?'عزل':'ادمین'}</button>`:''}${c.can_edit&&c.id!==1&&m.role!=='owner'&&m.id!==S.uid?`<button class="btn sm b3" onclick="event.stopPropagation();chKick(${m.id})">حذف</button>`:''}</div>`).join('')}</main>`;
+}
+async function chEdit(o){const j=await api('/api/chat/edit',Object.assign({id:R.info.id},o));if(j){await rFetch();await openInfo(R.info.id);toast('ذخیره شد ✅')}}
+function chPhoto(inp){const f=inp.files[0];if(f)rs(f,192,d=>chEdit({photo:d}))}
+function chDelPhoto(){chEdit({photo:''})}
+function chSave(){const u=$('#cu');chEdit({title:$('#ct').value.trim(),username:u?u.value.trim().toLowerCase():undefined})}
+async function chKick(id){if(await api('/api/chat/kick',{id:R.info.id,uid:id}))openInfo(R.info.id)}
+async function chRole(id,on){if(await api('/api/chat/role',{id:R.info.id,uid:id,admin:on}))openInfo(R.info.id)}
+async function chLeave(){if(await api('/api/chat/leave',{id:R.info.id})){V.view=null;V.chat=null;await rFetch();render()}}
 function userView(){
  const u=R.u,v=selVals(u.sel);
  $('#app').innerHTML=`<header><button class="bk" onclick="V.view=null;render()">→</button><b>پروفایل</b><span class="cred">سازنده ممد فدایی</span></header>
@@ -554,7 +663,15 @@ function userView(){
  <p class="mut" style="margin:2px 0" dir="ltr">@${esc(u.username)}</p>${u.bio?`<p>${esc(u.bio)}</p>`:''}
  <button class="btn" onclick="rPrivate(${u.id})">پیام</button><br>
  <button class="btn b2 sm" onclick="rContact(${u.id},${u.contact?0:1})">${u.contact?'حذف از مخاطبین':'افزودن به مخاطبین'}</button>
- <button class="btn b3 sm" onclick="rBlock(${u.id},${u.blocked?0:1})">${u.blocked?'آنبلاک':'بلاک'}</button>${S.creator?`<br><button class="btn b3 sm" onclick="${u.bad?`badDelP(${u.id})`:`badAddP(${u.id})`}">${u.bad?'حذف از لیست بدخواهان':'افزودن به لیست بدخواهان'}</button>`:''}</div></main>`;
+ <button class="btn b3 sm" onclick="rBlock(${u.id},${u.blocked?0:1})">${u.blocked?'آنبلاک':'بلاک'}</button>
+ <div class="card" style="margin-top:12px"><b>🪙 انتقال سکه به ${esc(u.name)}</b><div class="fld"><input id="ta" inputmode="numeric" placeholder="تعداد سکه"></div><button class="btn sm" onclick="rTransfer(${u.id})">انتقال</button><p class="mut small">انتقال در گپ عمومی اعلام می‌شود.</p></div>
+ ${S.creator?`<br><button class="btn b3 sm" onclick="${u.bad?`badDelP(${u.id})`:`badAddP(${u.id})`}">${u.bad?'حذف از لیست بدخواهان':'افزودن به لیست بدخواهان'}</button> <button class="btn sm" style="background:#c62828" onclick="banP(${u.id},${u.banned?0:1})">${u.banned?'رفع بن':'🚫 بن از برنامه'}</button>${unlockBox(u)}`:''}</div></main>`;
+}
+async function rTransfer(id){
+ const a=parseInt($('#ta').value.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)),10);
+ if(!a||a<1)return toast('تعداد سکه را وارد کنید');
+ const j=await api('/api/transfer',{id,amount:a});
+ if(j){applyUser(j);$('#ta').value='';toast('انتقال انجام شد ✅ در گپ عمومی اعلام شد')}
 }
 async function rPrivate(id){const j=await api('/api/chat/private',{id});if(!j)return;await rFetch();rOpen(j.id)}
 async function rContact(id,add){if(await api('/api/contact',{id,add})){R.u.contact=!!add;toast(add?'به مخاطبین اضافه شد':'از مخاطبین حذف شد');userView()}}
@@ -587,15 +704,15 @@ function badView(){
  $('#app').innerHTML=`<header><button class="bk" onclick="V.view=null;render()">→</button><b>لیست بدخواهان</b><span class="cred">سازنده ممد فدایی</span></header>
  <main>${S.creator?`<div class="pad"><div class="fld">نام‌کاربری<input id="bu" dir="ltr" placeholder="@username"></div>
  <div class="fld">یادداشت<input id="bn" maxlength="200"></div>
- <label class="small"><input id="bb" type="checkbox" style="width:auto"> مسدود از برنامه</label><br>
+ <label class="small"><input id="bb" type="checkbox" style="width:auto"> 🚫 بن (مسدود از برنامه)</label><br>
  <button class="btn sm" onclick="badAdd()">افزودن</button></div>`:''}<div id="bl2"></div></main>`;
  badLoad();
 }
 async function badLoad(){
  const j=await api('/api/bad'),el=$('#bl2');if(!j||!el)return;
- el.innerHTML=j.map(b=>`<div class="card" style="margin:8px 14px;text-align:right"><b>${esc(b.name)}</b> <span class="mut small" dir="ltr">@${esc(b.username)}${b.phone?' · '+esc(b.phone):''}</span>
- <div class="small">${esc(b.note||'—')}</div>${S.creator?`<label class="small"><input type="checkbox" style="width:auto" ${b.ban?'checked':''} onchange="badSet(${b.uid},this.checked)"> مسدود از برنامه</label>
- <button class="btn b3 sm" onclick="badDel(${b.uid})">حذف از لیست</button>`:''}</div>`).join('')||'<p class="mut c pad">لیست خالی است</p>';
+ el.innerHTML=j.map(b=>S.creator?`<div class="card" style="margin:8px 14px;text-align:right"><b>${esc(b.name)}</b> <span class="mut small" dir="ltr">@${esc(b.username)} · ${esc(b.phone)}</span>
+ <div class="small">${esc(b.note||'—')}</div><label class="small"><input type="checkbox" style="width:auto" ${b.ban?'checked':''} onchange="badSet(${b.uid},this.checked)"> 🚫 بن (مسدود از برنامه)</label>
+ <button class="btn b3 sm" onclick="badDel(${b.uid})">حذف از لیست</button></div>`:`<div class="card" style="margin:8px 14px;text-align:right">${esc(b.note||'—')}</div>`).join('')||'<p class="mut c pad">لیست خالی است</p>';
 }
 async function badAdd(){
  const j=await api('/api/bad/set',{username:$('#bu').value.trim(),note:$('#bn').value.trim(),ban:$('#bb').checked});
@@ -620,30 +737,46 @@ function inviteCard(){
 function giftCard(){return `<div class="card"><b>هدیه‌ی سکه (فقط سازنده)</b><div class="fld"><input id="gu2" dir="ltr" placeholder="@username"></div><div class="fld"><input id="ga" inputmode="numeric" placeholder="تعداد سکه"></div><button class="btn sm" onclick="giftCoins()">ارسال</button></div>`}
 async function giftCoins(){const j=await api('/api/coins/grant',{username:$('#gu2').value.trim(),amount:parseInt($('#ga').value,10)});if(j)toast('انجام شد ✅')}
 // ---------- خرید سکه با لینک پرداخت (تأیید دستی توسط سازنده) ----------
+const WARN='<div class="warn">❌ فقط به قیمت محصول دونیت کنید ❌<br>قیمت‌های متفرقه مسدود می‌شوند ❌</div>';
 const stFa={pending:'⏳ در انتظار بررسی',ok:'✅ تأیید شد',rej:'❌ رد شد'};
 function packClick(c){API?openPay(c):toast('خرید سکه فقط در حالت واقعی فعال است')}
-async function openPay(c){const j=await api('/api/pay/info');if(!j)return;R.pay=j;R.pack=c;V.view='pay';render()}
+async function openPay(c){const j=await api('/api/pay/info');if(!j)return;R.pay=j;R.pack=c;R.item='';V.view='pay';render()}
+async function openPayItem(t){const j=await api('/api/pay/info');if(!j)return;R.pay=j;R.pack=0;R.item=t;V.view='pay';render()}
 async function payView(){
- const p=R.pay.packs.find(x=>x.coins===R.pack)||R.pay.packs[0];
- $('#app').innerHTML=`<header><button class="bk" onclick="V.view=null;render()">→</button><b>خرید سکه</b><span class="cred">سازنده ممد فدایی</span></header>
- <main><div class="pad"><div class="card"><b>${fa(p.coins)} سکه · ${fa(p.toman)} تومان</b></div>
+ const it=R.item||'',p=it?{coins:0,toman:TOM[it],name:LBL[it]}:(R.pay.packs.find(x=>x.coins===R.pack)||R.pay.packs[0]);
+ $('#app').innerHTML=`<header><button class="bk" onclick="V.view=null;render()">→</button><b>${it?'خرید '+esc(p.name):'خرید سکه'}</b><span class="cred">سازنده ممد فدایی</span></header>
+ <main><div class="pad"><div class="card">${WARN}<b>${it?esc(p.name):fa(p.coins)+' سکه'} · ${fa(p.toman)} تومان</b></div>
  ${R.pay.link?`<div class="card">۱) مبلغ <b>${fa(p.toman)}</b> تومان را از این لینک پرداخت کنید:<br><a class="btn" style="display:inline-block;text-decoration:none" href="${esc(R.pay.link)}" target="_blank" rel="noopener">رفتن به صفحه‌ی پرداخت</a></div>`:'<div class="card mut">لینک پرداخت هنوز تنظیم نشده است.</div>'}
- <div class="card">۲) بعد از پرداخت، کد پیگیری را بنویسید:<div class="fld"><input id="pr" dir="ltr" maxlength="40" placeholder="کد پیگیری"></div>
- <button class="btn" onclick="paySubmit(${p.coins})">ثبت درخواست</button><p class="mut small">بعد از بررسی و تأیید مدیر، سکه‌ها به حساب شما اضافه می‌شود.</p></div>
+ <div class="card">۲) بعد از پرداخت، مبلغ و کد پیگیری را بنویسید:<div class="fld">مبلغ پرداختی (تومان)<input id="pa2" inputmode="numeric" dir="ltr" placeholder="${p.toman}"></div><div class="fld"><input id="pr" dir="ltr" maxlength="40" placeholder="کد پیگیری"></div>
+ <button class="btn" onclick="paySubmit(${p.coins},'${it}')">ثبت درخواست</button><p class="mut small">بعد از بررسی و تأیید مدیر، ${it?'قابلیت برای شما فعال می‌شود':'سکه‌ها به حساب شما اضافه می‌شود'}.</p></div>
  <h3>درخواست‌های من</h3><div id="pm"></div></div></main>`;
  const l=await api('/api/pay/mine'),el=$('#pm');if(!l||!el)return;
- el.innerHTML=l.map(r=>`<div class="card" style="text-align:right"><b>${fa(r.coins)} سکه</b> · <span class="mut small" dir="ltr">${esc(r.ref)}</span><br>${stFa[r.status]||esc(r.status)}</div>`).join('')||'<p class="mut c">درخواستی ندارید</p>';
+ el.innerHTML=l.map(r=>`<div class="card" style="text-align:right"><b>${r.item?esc(LBL[r.item]||r.item):fa(r.coins)+' سکه'}</b> · <span class="mut small" dir="ltr">${esc(r.ref)}</span><br>${stFa[r.status]||esc(r.status)}</div>`).join('')||'<p class="mut c">درخواستی ندارید</p>';
 }
-async function paySubmit(c){const j=await api('/api/pay/submit',{pack:c,ref:$('#pr').value});if(j){toast('درخواست ثبت شد؛ منتظر تأیید بمانید');payView()}}
+async function paySubmit(c,it){const j=await api('/api/pay/submit',{pack:c,item:it||'',ref:$('#pr').value,amount:$('#pa2').value});if(j){toast('درخواست ثبت شد؛ منتظر تأیید بمانید');payView()}}
 async function payAdmView(){
  $('#app').innerHTML=`<header><button class="bk" onclick="V.view=null;render()">→</button><b>درخواست‌های خرید سکه</b><span class="cred">سازنده ممد فدایی</span></header><main id="pa"><p class="mut c pad">…</p></main>`;
  const j=await api('/api/pay/list'),el=$('#pa');if(!j||!el)return;
  el.innerHTML=j.map(r=>`<div class="card" style="margin:8px 14px;text-align:right"><b>${esc(r.name)}</b> <span class="mut small" dir="ltr">@${esc(r.username)} · ${esc(r.phone)}</span>
- <div>${fa(r.coins)} سکه · ${fa(r.toman)} تومان</div><div class="small" dir="ltr">کد پیگیری: <b>${esc(r.ref)}</b></div>
+ <div>${r.item?esc(LBL[r.item]||r.item):fa(r.coins)+' سکه'} · ${fa(r.toman)} تومان</div><div class="small" dir="ltr">کد پیگیری: <b>${esc(r.ref)}</b> · مبلغ: ${esc(r.paid)}</div>
  <button class="btn sm" onclick="payDecide(${r.id},1)">تأیید و افزودن سکه</button> <button class="btn b3 sm" onclick="payDecide(${r.id},0)">رد</button></div>`).join('')||'<p class="mut c pad">درخواستی در انتظار نیست</p>';
 }
 async function payDecide(id,ok){if(await api('/api/pay/decide',{id,ok})){toast(ok?'سکه اضافه شد ✅':'رد شد');payAdmView()}}
+function unlockBox(u){
+ const ks=['shape','color','frame','status','custom','admin'];
+ return `<div class="card" style="margin-top:12px"><b>🎁 آزادسازی قابلیت برای این کاربر</b><div class="chips">${ks.map(k=>`<button class="${u.owned&&u.owned[k]?'on':''}" onclick="unlockP(${u.id},'${k}',${u.owned&&u.owned[k]?0:1})">${k==='admin'?'👮 ادمین':LBL[k]}</button>`).join('')}</div><p class="mut small">سبز = آزاد است. لمس برای آزاد/بستن</p></div>`;
+}
+async function unlockP(id,item,on){const j=await api('/api/unlock',{id,item,on});if(j){R.u.owned=j.owned;if(item==='admin')R.u.admin=!!on;toast(on?'آزاد شد ✅':'گرفته شد');userView()}}
+async function banP(id,ban){if(await api('/api/bad/set',{id,ban})){R.u.banned=!!ban;R.u.bad=true;toast(ban?'بن شد 🚫':'رفع بن شد');userView()}}
 if(API&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+history.replaceState({d:0},'');
+window.addEventListener('popstate',()=>{
+ if(V.view){V.view=null}
+ else if(V.edit){V.edit=0}
+ else if(V.chat!=null){clearInterval(R.timer);V.chat=null;V.reply=null}
+ else if(V.tab!=='chat'){V.tab='chat'}
+ render();
+});
 render();
 if(API&&S.tok&&S.logged)api('/api/me').then(j=>{if(j){applyUser(j);render()}});
 </script>
@@ -664,7 +797,9 @@ RES = re.compile(r"(ادمین|سازنده|مدیر|پشتیبان|admin|creato
 UNAME = re.compile(r"[a-z0-9_]{4,32}")
 DB, DBL = None, threading.Lock()
 # ---- economy rules (the server decides; the browser can never change a balance) ----
-PRICE = {"shape": 400, "color": 500, "frame": 1000, "status": 700, "custom": 1500, "admin": 10000}
+PRICE = {"shape": 500, "color": 500, "frame": 750, "status": 500, "custom": 1250, "admin": 7500}
+ITEM_TOMAN = {"shape": 20000, "color": 20000, "frame": 30000, "status": 20000, "custom": 50000, "admin": 300000}
+CREATOR_COINS = 999999          # the creator always has this balance
 DAILY_COINS = 5
 INVITE_REWARD = 50
 INVITE_WINDOW = 3 * 86400        # a new user may enter an invite code only in the first 3 days
@@ -679,6 +814,7 @@ SEL_IDS = {
     "status": ["none", "busy", "meet", "away", "dnd", "ninja", "fire", "king", "cool", "vip", "diamond", "rocket", "storm",
                "lion", "wolf", "skull", "devil", "angel", "ghost", "alien", "game", "music", "gym", "study", "work", "car",
                "trip", "coffee", "food", "sleep", "night", "love", "sad", "rain", "party", "star"]}
+SEL_IDS["font"] = ["def", "lalezar", "mirza", "rakkas", "aref", "reem", "katibeh", "lemon", "elm", "changa", "harm", "amiri", "nast"]
 CODE_TRIES = {}
 
 SCHEMA = """
@@ -697,7 +833,7 @@ CREATE TABLE IF NOT EXISTS coin_log(id INTEGER PRIMARY KEY, uid INTEGER, delta I
 CREATE TABLE IF NOT EXISTS daily(uid INTEGER PRIMARY KEY, day TEXT);
 CREATE TABLE IF NOT EXISTS icodes(code TEXT PRIMARY KEY, uid INTEGER UNIQUE);
 CREATE TABLE IF NOT EXISTS invites(invitee INTEGER PRIMARY KEY, inviter INTEGER, ts REAL, paid INTEGER DEFAULT 0, paid_ts REAL);
-CREATE TABLE IF NOT EXISTS payreq(id INTEGER PRIMARY KEY, uid INTEGER, coins INTEGER, toman INTEGER, ref TEXT UNIQUE, status TEXT, ts REAL, decided REAL);
+CREATE TABLE IF NOT EXISTS payreq(id INTEGER PRIMARY KEY, uid INTEGER, coins INTEGER, toman INTEGER, paid INTEGER, ref TEXT UNIQUE, status TEXT, ts REAL, decided REAL);
 CREATE TABLE IF NOT EXISTS badlist(uid INTEGER PRIMARY KEY, note TEXT DEFAULT '', ban INTEGER DEFAULT 0, ts REAL);
 CREATE TABLE IF NOT EXISTS reads(chat INTEGER, uid INTEGER, last INTEGER, PRIMARY KEY(chat,uid));
 """
@@ -712,6 +848,20 @@ def init_db(path=None):
             DB.executescript(SCHEMA)
             DB.execute("INSERT OR IGNORE INTO chats(id,type,title,owner,created) VALUES(1,'public','گپ عمومی',0,?)", (time.time(),))
             DB.commit()
+            try:
+                DB.execute("ALTER TABLE payreq ADD COLUMN paid INTEGER")   # databases made by older versions
+                DB.commit()
+            except sqlite3.OperationalError:
+                pass
+            for t_, col_ in (("messages", "reply INTEGER DEFAULT 0"), ("messages", "kind TEXT DEFAULT ''"), ("messages", "media TEXT DEFAULT ''"),
+                             ("chats", "pin INTEGER DEFAULT 0"), ("chats", "photo TEXT DEFAULT ''"), ("chats", "pv INTEGER DEFAULT 0"),
+                             ("users", "cf_name TEXT DEFAULT ''"), ("users", "cf_img TEXT DEFAULT ''"), ("users", "cfv INTEGER DEFAULT 0"),
+                             ("users", "cf_ok INTEGER DEFAULT 0"), ("payreq", "item TEXT DEFAULT ''")):
+                try:
+                    DB.execute("ALTER TABLE %s ADD COLUMN %s" % (t_, col_))
+                    DB.commit()
+                except sqlite3.OperationalError:
+                    pass
             log("database:", p)
             return p
         except Exception as e:
@@ -752,13 +902,19 @@ def get_user(uid):
 
 
 def pub(u):
+    cf = None
+    if u.get("cf_ok") and u.get("cf_img"):
+        cf = {"name": u["cf_name"], "img": "/api/cf/%d?v=%d" % (u["id"], u["cfv"])}
     return {"id": u["id"], "name": u["name"], "username": u["username"], "bio": u["bio"],
             "img": "/api/photo/%d?v=%d" % (u["id"], u["pv"]) if u["photo"] else "",
             "sel": json.loads(u["sel"] or "{}"), "creator": bool(u["creator"]),
-            "admin": bool(u["admin"] or u["creator"]), "seen": u["seen"]}
+            "admin": bool(u["admin"] or u["creator"]), "seen": u["seen"], "cf": cf}
 
 
 def mine(u):
+    if u["creator"] and u["coins"] != CREATOR_COINS:
+        ex("UPDATE users SET coins=? WHERE id=?", (CREATOR_COINS, u["id"]))
+        u = get_user(u["id"])
     d = pub(u)
     i = u["id"]
     d.update(phone=u["phone"], coins=u["coins"], icode=get_icode(i),
@@ -896,6 +1052,8 @@ def a_buy(uid, a):
 
 
 def a_daily(uid, a):
+    if get_user(uid)["creator"]:
+        return 200, mine(get_user(uid))
     day = tehran_day()
     with DBL:
         r = DB.execute("SELECT day FROM daily WHERE uid=?", (uid,)).fetchone()
@@ -989,17 +1147,32 @@ def a_profile(uid, a):
         if not isinstance(s, dict):
             return 400, {"error": "نامعتبر"}
         clean = {}
-        for k in ("shape", "color", "frame", "status"):
+        for k in ("shape", "color", "frame", "status", "font"):
             v = s.get(k)
             if not isinstance(v, str) or v not in SEL_IDS[k] + (["custom", "crown"] if k == "frame" else []):
                 continue
-            if v != SEL_IDS[k][0] and not u["creator"]:
+            if v != SEL_IDS[k][0] and not u["creator"] and k != "font":
                 if v == "crown":
                     return 403, {"error": "این آیتم مخصوص سازنده است"}
                 if not q("SELECT 1 FROM owned WHERE uid=? AND item=?", (uid, "custom" if v == "custom" else k), one=True):
                     return 403, {"error": "این آیتم را نخریده‌اید"}
             clean[k] = v
         sets.append("sel=?"); vals.append(json.dumps(clean))
+    if "cf" in a:
+        cf = a["cf"]
+        if not isinstance(cf, dict):
+            return 400, {"error": "نامعتبر"}
+        if not (u["creator"] or q("SELECT 1 FROM owned WHERE uid=? AND item='custom'", (uid,), one=True)):
+            return 403, {"error": "قاب اختصاصی را نخریده‌اید"}
+        n = str(cf.get("name", "")).strip()[:20]
+        if not n or (RES.search(n) and not u["creator"]):
+            return 400, {"error": "نام قاب نامعتبر یا رزرو شده است"}
+        im = cf.get("img")
+        if isinstance(im, str) and im.startswith("data:image/jpeg;base64,") and len(im) <= 90000:
+            sets.append("cf_img=?"); vals.append(im); sets.append("cfv=cfv+1")
+        elif not (isinstance(im, str) and im.startswith("/api/cf/") and u["cf_img"]):
+            return 400, {"error": "تصویر قاب لازم است"}
+        sets.append("cf_name=?"); vals.append(n); sets.append("cf_ok=1")
     if sets:
         ex("UPDATE users SET " + ",".join(sets) + " WHERE id=?", vals + [uid])
     return 200, mine(get_user(uid))
@@ -1034,6 +1207,8 @@ def a_user(uid, a):
     d["blocked"] = blocked(uid, t)
     if is_owner(uid):
         d["bad"] = bool(q("SELECT 1 FROM badlist WHERE uid=?", (t,), one=True))
+        d["banned"] = bool(q("SELECT 1 FROM badlist WHERE uid=? AND ban=1", (t,), one=True))
+        d["owned"] = {r["item"]: True for r in q("SELECT item FROM owned WHERE uid=?", (t,))}
     return 200, d
 
 
@@ -1063,19 +1238,36 @@ def a_block(uid, a):
     return 200, {"ok": True}
 
 
+def msg_preview(r):
+    k = r.get("kind") or ""
+    return "📷 عکس" if k == "img" else "🎤 پیام صوتی" if k == "voice" else "🪙 انتقال سکه" if k == "coin" else (r["text"] or "")[:60]
+
+
+def can_pin(uid, c, role):
+    if c["type"] in ("private", "saved"):
+        return True
+    if c["id"] == 1:
+        u = get_user(uid)
+        return bool(u["creator"] or u["admin"])
+    return role in ("owner", "admin")
+
+
 def a_chats(uid, a):
     out = []
-    for c in q("SELECT c.*, m.role FROM chats c JOIN members m ON m.chat=c.id WHERE m.uid=?", (uid,)):
-        last = q("SELECT text,ts FROM messages WHERE chat=? ORDER BY id DESC LIMIT 1", (c["id"],), one=True)
+    for c in q("SELECT c.id,c.type,c.title,c.username,c.owner,c.created,c.pv,(c.photo<>'') AS hasph, m.role FROM chats c JOIN members m ON m.chat=c.id WHERE m.uid=?", (uid,)):
+        last = q("SELECT text,ts,kind FROM messages WHERE chat=? ORDER BY id DESC LIMIT 1", (c["id"],), one=True)
         rd = q("SELECT last FROM reads WHERE chat=? AND uid=?", (c["id"], uid), one=True)
         unread = q("SELECT COUNT(*) n FROM messages WHERE chat=? AND id>? AND uid<>?", (c["id"], rd["last"] if rd else 0, uid), one=True)["n"]
-        title, img, peer = c["title"], "", None
+        title, img, peer, adm = c["title"], "", None, False
         if c["type"] == "private":
             o = q("SELECT u.* FROM users u JOIN members m ON m.uid=u.id WHERE m.chat=? AND u.id<>?", (c["id"], uid), one=True)
             if o:
                 title, peer, img = o["name"], o["id"], pub(o)["img"]
-        out.append({"id": c["id"], "type": c["type"], "title": title, "img": img, "peer": peer, "role": c["role"],
-                    "username": c["username"], "last": last["text"][:60] if last else "",
+                adm = pub(o)["admin"] and not o["creator"]
+        elif c["hasph"]:
+            img = "/api/chatphoto/%d?v=%d" % (c["id"], c["pv"])
+        out.append({"id": c["id"], "type": c["type"], "title": title, "img": img, "peer": peer, "role": c["role"], "adm": adm,
+                    "username": c["username"], "last": msg_preview(last) if last else "",
                     "ts": last["ts"] if last else c["created"], "unread": unread})
     out.sort(key=lambda x: (x["id"] != 1, -x["ts"]))
     return 200, out
@@ -1152,28 +1344,72 @@ def a_messages(uid, a):
     m = q("SELECT role FROM members WHERE chat=? AND uid=?", (cid, uid), one=True)
     if not m:
         return 403, {"error": "عضو این چت نیستید"}
+    c = q("SELECT id,type,pin FROM chats WHERE id=?", (cid,), one=True)
+    cols = "id,chat,uid,text,ts,reply,kind"
     if after:
-        rows = q("SELECT * FROM messages WHERE chat=? AND id>? ORDER BY id LIMIT 100", (cid, after))
+        rows = q("SELECT %s FROM messages WHERE chat=? AND id>? ORDER BY id LIMIT 100" % cols, (cid, after))
     else:
-        rows = q("SELECT * FROM messages WHERE chat=? ORDER BY id DESC LIMIT 50", (cid,))[::-1]
-    cache, out = {}, []
+        rows = q("SELECT %s FROM messages WHERE chat=? ORDER BY id DESC LIMIT 50" % cols, (cid,))[::-1]
+    cache, rcache, out = {}, {}, []
     for r in rows:
         if r["uid"] not in cache:
             cache[r["uid"]] = pub(get_user(r["uid"]))
         p = cache[r["uid"]]
-        out.append({"id": r["id"], "uid": r["uid"], "t": r["text"], "ts": r["ts"] * 1000,
-                    "s": {"name": p["name"], "user": p["username"], "img": p["img"], "sel": p["sel"],
+        rp = None
+        if r["reply"]:
+            if r["reply"] not in rcache:
+                x = q("SELECT id,uid,text,kind FROM messages WHERE id=? AND chat=?", (r["reply"], cid), one=True)
+                if x:
+                    if x["uid"] not in cache:
+                        cache[x["uid"]] = pub(get_user(x["uid"]))
+                    rcache[r["reply"]] = {"id": x["id"], "name": cache[x["uid"]]["name"], "t": msg_preview(x)}
+                else:
+                    rcache[r["reply"]] = None
+            rp = rcache[r["reply"]]
+        out.append({"id": r["id"], "uid": r["uid"], "t": r["text"], "k": r["kind"] or "", "rp": rp, "ts": r["ts"] * 1000,
+                    "s": {"name": p["name"], "user": p["username"], "img": p["img"], "sel": p["sel"], "cf": p["cf"],
                           "creator": p["creator"], "admin": p["admin"]}})
     if rows:
         ex("INSERT OR REPLACE INTO reads VALUES(?,?,?)", (cid, uid, rows[-1]["id"]))
-    return 200, {"msgs": out, "role": m["role"]}
+    pin = None
+    if c and c["pin"]:
+        x = q("SELECT id,text,kind FROM messages WHERE id=? AND chat=?", (c["pin"], cid), one=True)
+        if x:
+            pin = {"id": x["id"], "t": msg_preview(x)}
+    return 200, {"msgs": out, "role": m["role"], "pin": pin, "can_pin": can_pin(uid, c, m["role"])}
+
+
+def a_pin(uid, a):
+    cid, mid = to_int(a.get("chat")), to_int(a.get("id")) or 0
+    c = q("SELECT id,type FROM chats WHERE id=?", (cid,), one=True)
+    m = q("SELECT role FROM members WHERE chat=? AND uid=?", (cid, uid), one=True)
+    if not c or not m:
+        return 403, {"error": "عضو این چت نیستید"}
+    if not can_pin(uid, c, m["role"]):
+        return 403, {"error": "فقط ادمین‌ها می‌توانند پیام را سنجاق کنند"}
+    r = None
+    if mid:
+        r = q("SELECT id,text,kind FROM messages WHERE id=? AND chat=?", (mid, cid), one=True)
+        if not r:
+            return 404, {"error": "پیام پیدا نشد"}
+    ex("UPDATE chats SET pin=? WHERE id=?", (mid if r else 0, cid))
+    return 200, {"pin": {"id": r["id"], "t": msg_preview(r)} if r else None}
 
 
 def a_send(uid, a):
     cid, text = to_int(a.get("chat")), str(a.get("text", "")).strip()
-    if not text or len(text) > 4000:
+    media, kind = a.get("media") or "", ""
+    if media:
+        if isinstance(media, str) and media.startswith("data:image/jpeg;base64,") and len(media) <= 450000:
+            kind = "img"
+        elif isinstance(media, str) and re.match(r"data:audio/(webm|ogg|mp4|mpeg|aac|x-m4a|wav)[;\w=.,/\-]*;base64,", media) and len(media) <= 650000:
+            kind = "voice"
+        else:
+            return 400, {"error": "فایل نامعتبر یا بزرگ است"}
+        text = ""
+    elif not text or len(text) > 4000:
         return 400, {"error": "پیام خالی یا بیش از ۴۰۰۰ حرف"}
-    c = q("SELECT * FROM chats WHERE id=?", (cid,), one=True)
+    c = q("SELECT id,type FROM chats WHERE id=?", (cid,), one=True)
     m = q("SELECT role FROM members WHERE chat=? AND uid=?", (cid, uid), one=True)
     if not c or not m:
         return 403, {"error": "عضو این چت نیستید"}
@@ -1186,9 +1422,121 @@ def a_send(uid, a):
     if time.time() - LAST_SEND.get(uid, 0) < 0.7:
         return 429, {"error": "آهسته‌تر"}
     LAST_SEND[uid] = time.time()
-    mid = ex("INSERT INTO messages(chat,uid,text,ts) VALUES(?,?,?,?)", (cid, uid, text, time.time()))
+    rp = to_int(a.get("reply")) or 0
+    if rp and not q("SELECT 1 FROM messages WHERE id=? AND chat=?", (rp, cid), one=True):
+        rp = 0
+    mid = ex("INSERT INTO messages(chat,uid,text,ts,reply,kind,media) VALUES(?,?,?,?,?,?,?)", (cid, uid, text, time.time(), rp, kind, media))
     ex("INSERT OR REPLACE INTO reads VALUES(?,?,?)", (cid, uid, mid))
     return 200, {"id": mid}
+
+
+def a_transfer(uid, a):
+    t, amt = to_int(a.get("id")), to_int(a.get("amount"))
+    to = get_user(t) if t else None
+    if not to or t == uid:
+        return 404, {"error": "کاربر پیدا نشد"}
+    if not amt or not 1 <= amt <= 100000:
+        return 400, {"error": "تعداد سکه نامعتبر است"}
+    if blocked(t, uid) or blocked(uid, t):
+        return 403, {"error": "انتقال ممکن نیست (بلاک)"}
+    if q("SELECT 1 FROM badlist WHERE uid=? AND ban=1", (t,), one=True):
+        return 400, {"error": "این کاربر مسدود است"}
+    if time.time() - LAST_SEND.get(uid, 0) < 0.7:
+        return 429, {"error": "آهسته‌تر"}
+    LAST_SEND[uid] = time.time()
+    now = time.time()
+    with DBL:
+        if DB.execute("UPDATE users SET coins=coins-? WHERE id=? AND coins>=?", (amt, uid, amt)).rowcount != 1:
+            DB.rollback()
+            return 400, {"error": "سکه کافی نیست"}
+        DB.execute("UPDATE users SET coins=coins+? WHERE id=?", (amt, t))
+        DB.execute("INSERT INTO coin_log(uid,delta,reason,ts) VALUES(?,?,?,?)", (uid, -amt, "send:%d" % t, now))
+        DB.execute("INSERT INTO coin_log(uid,delta,reason,ts) VALUES(?,?,?,?)", (t, amt, "recv:%d" % uid, now))
+        DB.execute("INSERT INTO messages(chat,uid,text,ts,kind) VALUES(1,?,?,?,'coin')",
+                   (uid, json.dumps({"n": amt, "to": to["name"], "tu": to["username"]}, ensure_ascii=False), now))
+        DB.commit()
+    return 200, mine(get_user(uid))
+
+
+def a_info(uid, a):
+    cid = to_int(a.get("id"))
+    c = q("SELECT id,type,title,username,pv,(photo<>'') AS hasph FROM chats WHERE id=?", (cid,), one=True)
+    m = q("SELECT role FROM members WHERE chat=? AND uid=?", (cid, uid), one=True)
+    if not c or not m or c["type"] not in ("group", "channel", "public"):
+        return 403, {"error": "دسترسی ندارید"}
+    mem = q("SELECT u.id,u.name,u.username,u.bio,(u.photo<>'') AS photo,u.pv,u.sel,u.creator,u.admin,u.seen,(u.cf_img<>'') AS cf_img,u.cf_name,u.cfv,u.cf_ok,m.role "
+            "FROM users u JOIN members m ON m.uid=u.id WHERE m.chat=? "
+            "ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, u.name LIMIT 300", (cid,))
+    total = q("SELECT COUNT(*) n FROM members WHERE chat=?", (cid,), one=True)["n"]
+    can_edit = bool(get_user(uid)["creator"]) if cid == 1 else m["role"] in ("owner", "admin")
+    return 200, {"id": cid, "type": c["type"], "title": c["title"], "username": c["username"], "role": m["role"], "can_edit": can_edit,
+                 "img": "/api/chatphoto/%d?v=%d" % (cid, c["pv"]) if c["hasph"] else "", "total": total,
+                 "members": [dict(pub(x), role=x["role"]) for x in mem]}
+
+
+def a_chat_edit(uid, a):
+    cid = to_int(a.get("id"))
+    c = q("SELECT id,type FROM chats WHERE id=?", (cid,), one=True)
+    m = q("SELECT role FROM members WHERE chat=? AND uid=?", (cid, uid), one=True)
+    if not c or not m or c["type"] not in ("group", "channel", "public"):
+        return 403, {"error": "دسترسی ندارید"}
+    ok = bool(get_user(uid)["creator"]) if cid == 1 else m["role"] in ("owner", "admin")
+    if not ok:
+        return 403, {"error": "فقط ادمین‌ها می‌توانند ویرایش کنند"}
+    sets, vals = [], []
+    if "title" in a:
+        t = str(a["title"]).strip()
+        if not 1 <= len(t) <= 50:
+            return 400, {"error": "عنوان ۱ تا ۵۰ حرف لازم است"}
+        sets.append("title=?"); vals.append(t)
+    if "username" in a and c["type"] != "public":
+        un = str(a["username"] or "").strip().lstrip("@").lower() or None
+        if un:
+            if not UNAME.fullmatch(un):
+                return 400, {"error": "نام‌کاربری: ۴ تا ۳۲ حرف انگلیسی، عدد یا _"}
+            if RES.search(un) and not get_user(uid)["creator"]:
+                return 400, {"error": "این نام رزرو شده است"}
+            if q("SELECT 1 FROM chats WHERE username=? AND id<>?", (un, cid), one=True) or q("SELECT 1 FROM users WHERE username=?", (un,), one=True):
+                return 400, {"error": "این نام‌کاربری گرفته شده است"}
+        sets.append("username=?"); vals.append(un)
+    if "photo" in a:
+        p = a["photo"]
+        if p == "":
+            sets.append("photo=''"); sets.append("pv=pv+1")
+        elif isinstance(p, str) and p.startswith("data:image/jpeg;base64,") and len(p) <= 90000:
+            sets.append("photo=?"); vals.append(p); sets.append("pv=pv+1")
+        else:
+            return 400, {"error": "عکس نامعتبر یا بزرگ است"}
+    if sets:
+        ex("UPDATE chats SET " + ",".join(sets) + " WHERE id=?", vals + [cid])
+    return 200, {"ok": True}
+
+
+def a_kick(uid, a):
+    cid, t = to_int(a.get("id")), to_int(a.get("uid"))
+    c = q("SELECT id,type FROM chats WHERE id=?", (cid,), one=True)
+    m = q("SELECT role FROM members WHERE chat=? AND uid=?", (cid, uid), one=True)
+    tm = q("SELECT role FROM members WHERE chat=? AND uid=?", (cid, t), one=True)
+    if not c or cid == 1 or c["type"] not in ("group", "channel") or not m or not tm or t == uid:
+        return 400, {"error": "ممکن نیست"}
+    if m["role"] not in ("owner", "admin") or tm["role"] == "owner" or (tm["role"] == "admin" and m["role"] != "owner"):
+        return 403, {"error": "دسترسی ندارید"}
+    ex("DELETE FROM members WHERE chat=? AND uid=?", (cid, t))
+    return 200, {"ok": True}
+
+
+def a_role(uid, a):
+    cid, t = to_int(a.get("id")), to_int(a.get("uid"))
+    c = q("SELECT id,type FROM chats WHERE id=?", (cid,), one=True)
+    m = q("SELECT role FROM members WHERE chat=? AND uid=?", (cid, uid), one=True)
+    tm = q("SELECT role FROM members WHERE chat=? AND uid=?", (cid, t), one=True)
+    if not c or cid == 1 or c["type"] not in ("group", "channel") or not m or m["role"] != "owner" or not tm or tm["role"] == "owner":
+        return 403, {"error": "فقط مالک می‌تواند ادمین تعیین کند"}
+    ex("UPDATE members SET role=? WHERE chat=? AND uid=?", ("admin" if a.get("admin") else "member", cid, t))
+    return 200, {"ok": True}
+
+
+# a_send is defined below
 
 
 def is_owner(uid):
@@ -1202,8 +1550,8 @@ def banned_phone(phone):
 def a_bad(uid, a):
     if is_owner(uid):
         return 200, q("SELECT b.uid,b.note,b.ban,b.ts,u.name,u.username,u.phone FROM badlist b JOIN users u ON u.id=b.uid ORDER BY b.ts DESC")
-    # everyone else: name, @username and note only - never phone numbers
-    return 200, q("SELECT b.uid,b.note,b.ts,u.name,u.username FROM badlist b JOIN users u ON u.id=b.uid ORDER BY b.ts DESC")
+    # everyone else: the note only - no name, no username, no phone
+    return 200, q("SELECT note, ts FROM badlist ORDER BY ts DESC")
 
 
 def a_bad_set(uid, a):
@@ -1231,48 +1579,60 @@ def a_bad_del(uid, a):
     return 200, {"ok": True}
 
 
-PACKS = [(500, 10000), (1000, 20000), (5000, 95000), (10000, 180000)]   # (coins, toman)
+PACKS = [(500, 20000), (1000, 30000), (5000, 120000), (10000, 200000)]   # (coins, toman)
 
 
 def a_pay_info(uid, a):
-    return 200, {"link": os.getenv("PAY_LINK") or "", "packs": [{"coins": k, "toman": t} for k, t in PACKS]}
+    return 200, {"link": os.getenv("PAY_LINK") or "", "packs": [{"coins": k, "toman": t} for k, t in PACKS], "items": ITEM_TOMAN}
 
 
 def a_pay_submit(uid, a):
-    coins = to_int(a.get("pack"))
-    pack = next(((k, t) for k, t in PACKS if k == coins), None)
-    if not pack:
-        return 400, {"error": "بسته نامعتبر است"}
+    item = str(a.get("item") or "")
+    if item:
+        if item not in ITEM_TOMAN:
+            return 400, {"error": "آیتم نامعتبر است"}
+        if q("SELECT 1 FROM owned WHERE uid=? AND item=?", (uid, item), one=True):
+            return 400, {"error": "قبلاً خریداری شده است"}
+        pack = (0, ITEM_TOMAN[item])
+    else:
+        coins = to_int(a.get("pack"))
+        pack = next(((k, t) for k, t in PACKS if k == coins), None)
+        if not pack:
+            return 400, {"error": "بسته نامعتبر است"}
     ref = re.sub(r"\s+", "", str(a.get("ref", ""))).translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")).upper()
     if not re.fullmatch(r"[A-Z0-9_\-]{4,40}", ref):
         return 400, {"error": "کد پیگیری نامعتبر است (۴ تا ۴۰ حرف و عدد)"}
+    paid = to_int(re.sub(r"\D", "", str(a.get("amount", "")).translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")))) or 0
+    if paid != pack[1]:
+        return 400, {"error": "مبلغ باید دقیقاً %d تومان باشد. پرداخت با مبلغ متفرقه پذیرفته نمی‌شود و مسدود می‌شود." % pack[1]}
     if q("SELECT COUNT(*) n FROM payreq WHERE uid=? AND ts>?", (uid, time.time() - 86400), one=True)["n"] >= 10:
         return 429, {"error": "تعداد درخواست‌های امروز زیاد است"}
     if q("SELECT COUNT(*) n FROM payreq WHERE uid=? AND status='pending'", (uid,), one=True)["n"] >= 3:
         return 400, {"error": "چند درخواست در انتظار بررسی دارید؛ کمی صبر کنید"}
     try:
-        ex("INSERT INTO payreq(uid,coins,toman,ref,status,ts) VALUES(?,?,?,?,'pending',?)", (uid, pack[0], pack[1], ref, time.time()))
+        ex("INSERT INTO payreq(uid,coins,toman,paid,ref,status,ts,item) VALUES(?,?,?,?,?,'pending',?,?)", (uid, pack[0], pack[1], paid, ref, time.time(), item))
     except sqlite3.IntegrityError:
         return 400, {"error": "این کد پیگیری قبلاً ثبت شده است"}
     u = get_user(uid)
+    what = ("آیتم: %s" % item) if item else "بسته: %d سکه" % pack[0]
     for p, oc in list(STATE["owner"].items()):
         try:
-            SENDERS[p](oc, "💳 درخواست خرید سکه\nکاربر: %s (@%s)\nبسته: %d سکه (%d تومان)\nکد پیگیری: %s\nاز تب «من» ← درخواست‌های خرید سکه بررسی کنید."
-                       % (u["name"], u["username"], pack[0], pack[1], ref))
+            SENDERS[p](oc, "💳 درخواست خرید\nکاربر: %s (@%s)\n%s (%d تومان)\nکد پیگیری: %s\nاز تب «من» ← درخواست‌های خرید بررسی کنید."
+                       % (u["name"], u["username"], what, pack[1], ref))
         except Exception as e:
             log("pay notify failed:", e)
     return 200, {"ok": True}
 
 
 def a_pay_mine(uid, a):
-    return 200, q("SELECT id,coins,toman,ref,status,ts FROM payreq WHERE uid=? ORDER BY id DESC LIMIT 20", (uid,))
+    return 200, q("SELECT id,coins,toman,ref,status,ts,item FROM payreq WHERE uid=? ORDER BY id DESC LIMIT 20", (uid,))
 
 
 def a_pay_list(uid, a):
     if not is_owner(uid):
         return 403, {"error": "دسترسی ندارید"}
     st = "pending" if a.get("status") != "all" else None
-    sql = "SELECT p.id,p.coins,p.toman,p.ref,p.status,p.ts,u.name,u.username,u.phone FROM payreq p JOIN users u ON u.id=p.uid"
+    sql = "SELECT p.id,p.coins,p.toman,p.paid,p.ref,p.status,p.ts,p.item,u.name,u.username,u.phone FROM payreq p JOIN users u ON u.id=p.uid"
     rows = q(sql + (" WHERE p.status='pending'" if st else "") + " ORDER BY p.id DESC LIMIT 100")
     return 200, rows
 
@@ -1282,16 +1642,43 @@ def a_pay_decide(uid, a):
         return 403, {"error": "دسترسی ندارید"}
     rid, ok = to_int(a.get("id")), bool(a.get("ok"))
     with DBL:
-        r = DB.execute("SELECT uid,coins FROM payreq WHERE id=? AND status='pending'", (rid,)).fetchone()
+        r = DB.execute("SELECT uid,coins,item FROM payreq WHERE id=? AND status='pending'", (rid,)).fetchone()
         if not r:
             DB.rollback()
             return 404, {"error": "درخواست پیدا نشد یا قبلاً بررسی شده است"}
         DB.execute("UPDATE payreq SET status=?, decided=? WHERE id=?", ("ok" if ok else "rej", time.time(), rid))
-        if ok:
+        if ok and r[2]:
+            DB.execute("INSERT OR IGNORE INTO owned VALUES(?,?)", (r[0], r[2]))
+            if r[2] == "admin":
+                DB.execute("UPDATE users SET admin=1 WHERE id=?", (r[0],))
+            DB.execute("INSERT INTO coin_log(uid,delta,reason,ts) VALUES(?,?,?,?)", (r[0], 0, "payitem:%s:%d" % (r[2], rid), time.time()))
+        elif ok:
             DB.execute("UPDATE users SET coins=coins+? WHERE id=?", (r[1], r[0]))
             DB.execute("INSERT INTO coin_log(uid,delta,reason,ts) VALUES(?,?,?,?)", (r[0], r[1], "pay:%d" % rid, time.time()))
         DB.commit()
     return 200, {"ok": True}
+
+
+def a_unlock(uid, a):
+    if not is_owner(uid):
+        return 403, {"error": "دسترسی ندارید"}
+    t = to_int(a.get("id"))
+    if not t:
+        u = q("SELECT id FROM users WHERE username=?", (str(a.get("username", "")).strip().lstrip("@").lower(),), one=True)
+        t = u["id"] if u else None
+    item, on = str(a.get("item")), bool(a.get("on", True))
+    if item not in PRICE:
+        return 400, {"error": "آیتم نامعتبر"}
+    if not t or not get_user(t):
+        return 404, {"error": "کاربر پیدا نشد"}
+    if on:
+        ex("INSERT OR IGNORE INTO owned VALUES(?,?)", (t, item))
+    else:
+        ex("DELETE FROM owned WHERE uid=? AND item=?", (t, item))
+    if item == "admin":
+        ex("UPDATE users SET admin=? WHERE id=?", (1 if on else 0, t))
+    ex("INSERT INTO coin_log(uid,delta,reason,ts) VALUES(?,?,?,?)", (t, 0, ("unlock:" if on else "lock:") + item, time.time()))
+    return 200, {"ok": True, "owned": {r["item"]: True for r in q("SELECT item FROM owned WHERE uid=?", (t,))}}
 
 
 def a_logout(uid, a):
@@ -1306,7 +1693,9 @@ ROUTES = {("GET", "/api/me"): a_me, ("POST", "/api/profile"): a_profile, ("GET",
           ("POST", "/api/logout"): a_logout, ("GET", "/api/bad"): a_bad,
           ("GET", "/api/pay/info"): a_pay_info, ("POST", "/api/pay/submit"): a_pay_submit, ("GET", "/api/pay/mine"): a_pay_mine,
           ("GET", "/api/pay/list"): a_pay_list, ("POST", "/api/pay/decide"): a_pay_decide, ("POST", "/api/buy"): a_buy, ("POST", "/api/daily"): a_daily, ("POST", "/api/invite/use"): a_invite_use,
-          ("POST", "/api/coins/grant"): a_grant, ("POST", "/api/bad/set"): a_bad_set, ("POST", "/api/bad/del"): a_bad_del}
+          ("POST", "/api/coins/grant"): a_grant, ("POST", "/api/unlock"): a_unlock, ("POST", "/api/bad/set"): a_bad_set, ("POST", "/api/bad/del"): a_bad_del,
+          ("POST", "/api/pin"): a_pin, ("POST", "/api/transfer"): a_transfer, ("GET", "/api/chat/info"): a_info,
+          ("POST", "/api/chat/edit"): a_chat_edit, ("POST", "/api/chat/kick"): a_kick, ("POST", "/api/chat/role"): a_role}
 
 
 # ---------------- login (bot -> session) ----------------
@@ -1439,7 +1828,7 @@ class H(BaseHTTPRequestHandler):
     def _send(self, code, body, ctype="application/json", cache=None):
         data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
         self.send_response(code)
-        self.send_header("Content-Type", ctype if ctype.startswith("image") else ctype + "; charset=utf-8")
+        self.send_header("Content-Type", ctype if ctype.startswith(("image", "audio")) else ctype + "; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         if cache:
             self.send_header("Cache-Control", cache)
@@ -1458,7 +1847,7 @@ class H(BaseHTTPRequestHandler):
         if method == "GET":
             return {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).items()}
         n = int(self.headers.get("Content-Length") or 0)
-        if n > 200000:
+        if n > (900000 if self.path.split("?")[0] == "/api/send" else 200000):
             return None
         try:
             d = json.loads(self.rfile.read(n) or b"{}")
@@ -1486,6 +1875,21 @@ class H(BaseHTTPRequestHandler):
                 if not u or not u["photo"]:
                     return self._send(404, {"error": "not_found"})
                 return self._send(200, base64.b64decode(u["photo"].split(",", 1)[1]), "image/jpeg", "public, max-age=86400")
+            if path.startswith("/api/cf/") or path.startswith("/api/chatphoto/"):
+                tb, col = ("users", "cf_img") if path.startswith("/api/cf/") else ("chats", "photo")
+                r = q("SELECT %s AS p FROM %s WHERE id=?" % (col, tb), (to_int(path.rsplit("/", 1)[1]) or 0,), one=True)
+                if not r or not r["p"]:
+                    return self._send(404, {"error": "not_found"})
+                return self._send(200, base64.b64decode(r["p"].split(",", 1)[1]), "image/jpeg", "public, max-age=86400")
+            if path.startswith("/api/media/"):
+                qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                tk = (qs.get("t") or [""])[0]
+                s = q("SELECT uid FROM sessions WHERE token=?", (tk,), one=True) if re.fullmatch(r"[0-9a-f]{48}", tk) else None
+                m = q("SELECT chat,media FROM messages WHERE id=?", (to_int(path.rsplit("/", 1)[1]) or 0,), one=True)
+                if not s or not m or not m["media"] or not q("SELECT 1 FROM members WHERE chat=? AND uid=?", (m["chat"], s["uid"]), one=True):
+                    return self._send(404, {"error": "not_found"})
+                head, b64 = m["media"].split(",", 1)
+                return self._send(200, base64.b64decode(b64), head[5:].split(";")[0] or "application/octet-stream", "private, max-age=86400")
             if path.startswith("/auth/bot/status/"):
                 t = path.rsplit("/", 1)[1]
                 x = get_login(t)
