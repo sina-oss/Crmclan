@@ -10,7 +10,7 @@ CONFIG = {   # مقدارهای محرمانه را در پنل هاست (Enviro
     "SOROUSH_BOT_TOKEN": "71366410:FkOjewxyoswhs6okxb2Xi9arCr1Pxr78McY",
     "SOROUSH_API_BASE": "https://api.splus.ir",
     "SOROUSH_BOT_LINK": "https://splus.ir/Crmappbot",
-    "PAY_LINK": "https://donito.me/crm",
+    "PAY_LINK": "https://donito.me/crmapp",
     "CLAN_BOT_TOKEN": "",
     "GAPGPT_API_KEY": "",
     "CREATOR_PHONE": "09019187810",
